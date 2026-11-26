@@ -90,12 +90,14 @@ Verkaufsweg je Zeile, nachgeschlagen über (SSP, Seller-ID) im sellers.json-Snap
 | Seller-ID unbekannt | Die Seller-ID steht in keiner sellers.json. |
 | über Google-Bidding | Konto mit Typ Intermediary und Domain `google.com`. |
 | selbst verkauft | Die Hauptdomain des Kontos ist die Website. |
-| über Reseller | Die Zeile ist RESELLER. |
-| über Vermarkter | Die Zeile ist DIRECT, das Konto gehört einer anderen Domain. |
+| über exklusives Sales House | Das Konto gehört dem Sales House der Website (siehe unten), egal ob DIRECT oder RESELLER. |
+| über Intermediär | Jedes andere fremde Konto: DIRECT-Konten ohne Sales-House-Rolle und alle übrigen RESELLER-Zeilen. |
 
 Vermarkter einer Website sind die Inhaber dieser DIRECT-Konten, gruppiert nach ihrer sellers.json-Domain und über `config/vermarkter.json` zu Häusern gebündelt. Konten ohne gültige Domain (meist vertraulich markiert) stehen gesammelt unter „Ohne Domain“. Steht eine Seller-ID mehrfach in einer sellers.json, zählt der erste Eintrag mit Typ Publisher. `equativ.com` und `xandr.com` gelten als ads.txt-Domains von Equativ und Microsoft Monetize, weil ihre Seller-IDs in deren sellers.json stehen. SpotX und Telaria (heute Magnite) haben eigene ID-Räume und werden nicht zugeordnet.
 
-In den Marktkennzahlen zählt eine Website je SSP einmal, beim direktesten Weg (selbst vor Vermarkter, Reseller, Google-Bidding, unbekannt). Der Anteil der Websites mit Werbung bezieht sich auf die abrufbaren Websites.
+Das exklusive Sales House wird je Website geschätzt, ohne Liste. Nennt die ads.txt einen dieser Vermarkter als `MANAGERDOMAIN`, ist er es. Sonst ist es der Vermarkter mit DIRECT-Konten bei mindestens 3 SSPs und bei mindestens doppelt so vielen wie der nächste. Vertrauliche Konten sind nie Sales House. Ein Unternehmen kann so auf einer Website Sales House und auf anderen Intermediär sein. Konzept: `docs/superpowers/specs/2026-11-26-sales-house-intermediaer-design.md`.
+
+In den Marktkennzahlen zählt eine Website je SSP einmal, beim direktesten Weg (selbst vor Sales House, Intermediär, Google-Bidding, unbekannt). Der Anteil der Websites mit Werbung bezieht sich auf die abrufbaren Websites.
 
 Grenzen: CrUX misst Chrome-Nutzung, Seiten mit viel App- oder Fremdbrowser-Nutzung fehlen eher. Die Rangstufen sind grob. ads.txt zeigt, wer verkaufen darf, nicht wie viel verkauft wird. Die Kategorie-Liste erkennt nicht jede Erwachsenenseite und enthält einzelne Grenzfälle. Die Startliste hängt von einem fremden Repository ab.
 
