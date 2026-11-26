@@ -6,8 +6,8 @@
   const TABS = ["uebersicht", "vermarkter", "suche", "markt"];
   const PATHS = [
     ["selbst", "selbst verkauft", "var(--role-pub)"],
-    ["vermarkter", "über Vermarkter", "var(--role-both)"],
-    ["reseller", "über Reseller", "var(--role-int)"],
+    ["sales_house", "über exklusives Sales House", "var(--role-both)"],
+    ["intermediaer", "über Intermediär", "var(--role-int)"],
     ["google", "über Google-Bidding", "var(--role-google)"],
     ["unbekannt", "Seller-ID unbekannt", "var(--role-nd)"],
   ];
@@ -22,6 +22,7 @@
     fehler: "Der Abruf ist fehlgeschlagen (Verbindungsfehler, Serverfehler oder unzulässige Weiterleitung).",
   };
   const CONF = "vertraulich";
+  const ROLE_HINT = "Die Rolle wird je Website geschätzt: Exklusives Sales House ist der Vermarkter, den die ads.txt als MANAGERDOMAIN nennt. Fehlt diese Angabe, ist es der Vermarkter mit DIRECT-Konten bei mindestens drei SSPs und bei doppelt so vielen wie der nächste. Alle anderen fremden Konten zählen als Intermediär.";
   const fmt = new Intl.NumberFormat("de-DE");
   const pct = (x) => (x * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " %";
   const num = (x) => x.toLocaleString("de-DE", { maximumFractionDigits: 1 });
@@ -30,7 +31,7 @@
   const tier = (r) => (r <= 1000 ? "Top 1.000" : r <= 5000 ? "Top 5.000" : "Top 10.000");
   const monthName = (y, m) => new Date(+y, +m - 1, 1).toLocaleDateString("de-DE", { month: "long", year: "numeric" });
 
-  const st = { month: null, data: undefined, ssps: [], loading: null, sort: "sites", desc: true, filter: "", all: false, sel: null, tier: "10000", site: "" };
+  const st = { month: null, data: undefined, ssps: [], loading: null, sort: "sites", desc: true, filter: "", role: "alle", all: false, sel: null, tier: "10000", site: "" };
 
   /* ---------- Reiter ---------- */
   const tabBtns = [...document.querySelectorAll('[role="tab"]')];
@@ -124,15 +125,20 @@
     el.innerHTML = `<section class="panel" aria-labelledby="vm-h">
         <h2 id="vm-h">Vermarkter-Portfolio</h2>
         <p>Vermarkter einer Website ist der Inhaber der Konten, die in ihrer ads.txt als DIRECT stehen, laut sellers.json aber einer anderen Domain gehören. Gruppiert wird nach dieser Domain, Häuser mit mehreren Domains sind zusammengefasst.</p>
+        <p class="note">${ROLE_HINT}</p>
         ${source()}
         <div class="field"><label for="vm-q">Vermarkter filtern</label><input id="vm-q" type="search" autocomplete="off" value="${esc(st.filter)}"></div>
+        <div class="fg"><span>Rolle</span><div class="chips" role="group" aria-label="Rolle">
+          ${[["alle", "alle"], ["sh", "mit Sales-House-Rolle"], ["int", "nur Intermediär"]].map(([k, l]) => `<button type="button" class="chip" data-role="${k}" aria-pressed="${k === st.role}">${l}</button>`).join("")}
+        </div></div>
         <div class="tscroll"><table class="vmt"><thead><tr>
-          ${th("name", "Vermarkter")}${th("sites", "Websites")}${th("top1000", "davon Top 1.000")}<th>SSPs</th>
+          ${th("name", "Vermarkter")}${th("sites", "Websites")}${th("sh_sites", "als Sales House")}${th("int_sites", "als Intermediär")}${th("top1000", "davon Top 1.000")}<th>SSPs</th>
         </tr></thead><tbody id="vm-body"></tbody></table></div>
         <p id="vm-more"></p>
       </section>
       <section class="panel" id="vm-detail" aria-live="polite" hidden></section>`;
     $("vm-q").addEventListener("input", (e) => { st.filter = e.target.value; vmRows(); });
+    el.querySelectorAll("[data-role]").forEach((b) => b.addEventListener("click", () => { st.role = b.dataset.role; renderVermarkter(el); }));
     el.querySelectorAll("th button").forEach((b) => b.addEventListener("click", () => {
       st.desc = st.sort === b.dataset.k ? !st.desc : b.dataset.k !== "name";
       st.sort = b.dataset.k;
@@ -147,7 +153,8 @@
   }
   function vmRows() {
     const q = st.filter.trim().toLowerCase();
-    let list = st.data.vermarkter.filter((v) => !q || v.name.toLowerCase().includes(q) || v.domains.some((d) => d.includes(q)));
+    let list = st.data.vermarkter.filter((v) => (!q || v.name.toLowerCase().includes(q) || v.domains.some((d) => d.includes(q))) &&
+      (st.role === "alle" || (st.role === "sh" ? v.sh_sites > 0 : v.sh_sites === 0)));
     const dir = st.desc ? -1 : 1;
     list.sort((a, b) => (a.id === CONF) - (b.id === CONF) ||
       (st.sort === "name" ? dir * a.name.localeCompare(b.name, "de") : dir * (a[st.sort] - b[st.sort])) || a.name.localeCompare(b.name, "de"));
@@ -155,9 +162,9 @@
     $("vm-body").innerHTML = shown.map((v) => `<tr${v.id === st.sel ? ' class="on"' : ""}>
         <td><button type="button" class="linkbtn" data-id="${esc(v.id)}">${esc(v.name)}</button>
           <span class="sub">${v.id === CONF ? "Konten ohne Domain in der sellers.json" : esc(v.domains.join(", "))}</span></td>
-        <td>${fmt.format(v.sites)}</td><td>${fmt.format(v.top1000)}</td>
+        <td>${fmt.format(v.sites)}</td><td>${fmt.format(v.sh_sites)}</td><td>${fmt.format(v.int_sites)}</td><td>${fmt.format(v.top1000)}</td>
         <td><span class="sq-row">${Object.keys(v.ssps).sort((a, b) => sspOrder(a) - sspOrder(b)).map((s) => sq(s, `${sspById(s).name}: ${fmt.format(v.ssps[s])} Websites`)).join("")}</span></td></tr>`).join("")
-      || `<tr><td colspan="4" class="empty">Kein Vermarkter passt zum Filter.</td></tr>`;
+      || `<tr><td colspan="6" class="empty">Kein Vermarkter passt zum Filter.</td></tr>`;
     $("vm-body").querySelectorAll(".linkbtn").forEach((b) => b.addEventListener("click", () => {
       st.sel = b.dataset.id;
       vmRows();
@@ -180,12 +187,13 @@
     const groups = ["Top 1.000", "Top 5.000", "Top 10.000"].map((t) => [t, v.site_list.filter(([, r]) => tier(r) === t)]).filter(([, l]) => l.length);
     box.innerHTML = `<h2>${esc(v.name)}</h2>
       <p>${v.id === CONF ? "Konten, die in der sellers.json keine gültige Domain nennen, meist weil sie als vertraulich markiert sind. Sie lassen sich keinem Haus zuordnen." : "Domains laut sellers.json: " + esc(v.domains.join(", "))}</p>
-      <div class="kv"><div><b>${fmt.format(v.sites)}</b><span>Websites</span></div><div><b>${fmt.format(v.top1000)}</b><span>davon Top 1.000</span></div><div><b>${Object.keys(v.ssps).length}</b><span>SSPs</span></div></div>
+      <div class="kv"><div><b>${fmt.format(v.sites)}</b><span>Websites</span></div><div><b>${fmt.format(v.sh_sites)}</b><span>als exklusives Sales House</span></div><div><b>${fmt.format(v.int_sites)}</b><span>als Intermediär</span></div><div><b>${fmt.format(v.top1000)}</b><span>davon Top 1.000</span></div><div><b>${Object.keys(v.ssps).length}</b><span>SSPs</span></div></div>
       <h3>Über welche SSPs</h3>
       <p class="note">Strichstärke: Zahl der Websites, deren ads.txt ein DIRECT-Konto des Vermarkters bei dieser SSP nennt. Eine Website kann bei mehreren SSPs zählen.</p>
       <div class="vm-sankey"><svg id="vm-svg" role="img" aria-label="Sankey-Diagramm: ${esc(v.name)} zu den SSPs"></svg></div>
       <h3>Websites</h3>
-      ${groups.map(([t, l]) => `<div class="sitegroup"><h4>${t} <span>${fmt.format(l.length)}</span></h4><ul class="sitelist">${l.map(([d]) => `<li><a href="#suche/${encodeURIComponent(d)}">${esc(d)}</a></li>`).join("")}</ul></div>`).join("")}`;
+      ${v.sh_sites ? `<p class="note">Websites mit dem Zusatz „Sales House“ vermarktet ${esc(v.name)} dort exklusiv, bei allen anderen tritt er als Intermediär auf.</p>` : ""}
+      ${groups.map(([t, l]) => `<div class="sitegroup"><h4>${t} <span>${fmt.format(l.length)}</span></h4><ul class="sitelist">${l.map(([d, , role]) => `<li><a href="#suche/${encodeURIComponent(d)}">${esc(d)}</a>${role ? ' <span class="roletag">Sales House</span>' : ""}</li>`).join("")}</ul></div>`).join("")}`;
     drawSankey(v);
   }
   function drawSankey(v) {
@@ -253,15 +261,18 @@
     } else s = { ...s, rows: [] };
     const vm = Object.fromEntries(st.data.vermarkter.map((v) => [v.id, v]));
     const vNames = s.v.map((id) => (vm[id] ? vm[id].name : id));
+    const shNames = s.sh.map((id) => (vm[id] ? vm[id].name : id));
+    const shHow = { manager: "laut MANAGERDOMAIN", ssps: "nach Zahl der SSP-Konten" }[s.shw];
     const mgr = s.mgr ? s.mgr.split("|") : [];
     const vDomains = new Set(s.v.flatMap((id) => (vm[id] ? vm[id].domains : [])));
     const differ = mgr.length && s.v.length && !mgr.some((m) => vDomains.has(m.toLowerCase().replace(/^www\./, "")));
     const kv = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
     const rows = s.rows.slice().sort((a, b) => sspOrder(a[0]) - sspOrder(b[0]) || PATHS.findIndex((p) => p[0] === a[3]) - PATHS.findIndex((p) => p[0] === b[3]) || a[1].localeCompare(b[1]));
     out.innerHTML = `<h2>${esc(s.d)}</h2>
-      <div class="kv">${kv(tier(s.r), "Rangstufe")}${kv(EINST[s.e], "Einstufung")}${s.e === "werbung" ? kv(fmt.format(s.n), "Zeilen in der ads.txt") + kv(fmt.format(s.res), "davon RESELLER") : ""}</div>
+      <div class="kv">${kv(tier(s.r), "Rangstufe")}${kv(EINST[s.e], "Einstufung")}${s.e === "werbung" ? kv(fmt.format(s.n), "Zeilen in der ads.txt") + kv(fmt.format(s.res), "davon mit RESELLER-Eintrag") : ""}</div>
       ${s.e !== "werbung" ? `<p>${STATUS[s.s] || ""}</p>` : ""}
       ${s.e === "werbung" ? `<dl class="facts">
+        <dt>Exklusives Sales House (geschätzt)</dt><dd>${shNames.length ? esc(shNames.join(", ")) + ` <span class="dim">${shHow}</span>` : "keins erkannt"}</dd>
         <dt>Vermarkter laut sellers.json</dt><dd>${vNames.length ? esc(vNames.join(", ")) : "keiner"}</dd>
         ${mgr.length ? `<dt>MANAGERDOMAIN in der ads.txt</dt><dd>${esc(mgr.join(", "))}</dd>` : ""}
         ${s.own ? `<dt>OWNERDOMAIN in der ads.txt</dt><dd>${esc(s.own.split("|").join(", "))}</dd>` : ""}
@@ -291,12 +302,13 @@
       <section class="kpis" aria-label="Kennzahlen ads.txt">
         ${kpi(m.share_ads == null ? "-" : pct(m.share_ads), `der abrufbaren Websites haben eine ads.txt mit Werbung (${fmt.format(m.werbung)} von ${fmt.format(m.domains - m.nicht_abrufbar)})`, delta(m.share_ads, p && p.share_ads, true))}
         ${kpi(m.median_lines == null ? "-" : num(m.median_lines), "Zeilen hat die ads.txt einer Werbe-Website im Median", delta(m.median_lines, p && p.median_lines))}
-        ${kpi(m.reseller_share == null ? "-" : pct(m.reseller_share), "dieser Zeilen sind RESELLER-Zeilen", delta(m.reseller_share, p && p.reseller_share, true))}
+        ${kpi(m.reseller_share == null ? "-" : pct(m.reseller_share), "dieser Zeilen haben einen RESELLER-Eintrag", delta(m.reseller_share, p && p.reseller_share, true))}
         ${kpi(fmt.format(m.nicht_abrufbar), "Websites waren nicht abrufbar und zählen nicht mit", "")}
       </section>
       <section class="panel" aria-labelledby="mk-s">
         <h2 id="mk-s">Werbe-Websites je SSP nach Verkaufsweg</h2>
-        <p>Zahl der Werbe-Websites, deren ads.txt die SSP nennt. Eine Website zählt je SSP einmal, beim direktesten Weg: selbst verkauft vor Vermarkter, Reseller, Google-Bidding und unbekannter Seller-ID.</p>
+        <p>Zahl der Werbe-Websites, deren ads.txt die SSP nennt. Eine Website zählt je SSP einmal, beim direktesten Weg: selbst verkauft vor exklusivem Sales House, Intermediär, Google-Bidding und unbekannter Seller-ID.</p>
+        <p class="note">${ROLE_HINT}</p>
         <div class="legend">${PATHS.map(([, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}</div>
         <div class="orow rhead"><span></span><span></span><span class="onum">Websites</span></div>
         ${ids.map((i) => {
