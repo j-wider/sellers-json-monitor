@@ -51,6 +51,8 @@ Der Monatslauf bekommt drei Schritte zwischen `clean.py` und `aggregate.py`.
 
 ## Vermarkter-Logik
 
+> Geändert am 26.11.2026: Die Wege „über Vermarkter“ und „über Reseller“ sind ersetzt durch „über exklusives Sales House“ und „über Intermediär“. Siehe `2026-11-26-sales-house-intermediaer-design.md`.
+
 Jede ads.txt-Zeile zu einer der sechs SSPs wird über (SSP, Seller-ID) im sellers.json-Snapshot desselben Monats nachgeschlagen und einem Verkaufsweg zugeordnet:
 
 | Verkaufsweg | Regel |
