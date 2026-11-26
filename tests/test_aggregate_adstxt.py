@@ -21,14 +21,16 @@ def ln(ssp, sid, rel="DIRECT"):
 DOMAINS = [dom("zeitung.de", 1000, "werbung", 6, 1), dom("leer.de", 5000, "keine_werbung", status="keine_adstxt"),
            dom("zu.de", 10000, "nicht_abrufbar", status="blockiert")]
 LINES = [ln("pubmatic", "1"), ln("pubmatic", "2"), ln("openx", "3"), ln("openx", "4", "RESELLER"),
-         ln("magnite", "5"), ln("index-exchange", "9")]
+         ln("magnite", "5"), ln("index-exchange", "9"), ln("pubmatic", "3", "RESELLER")]
+# Zusätzliches Ströer-Konto, das die Website als RESELLER einträgt.
+IDX = {**INDEX, ("pubmatic", "3"): {"domain": "stroeer.com", "type": "INTERMEDIARY", "name": "S", "confidential": False}}
 META = {"crux_month": "202610", "adult_removed": 7}
 LOG = {"started_at": "2026-11-17T18:00:00+00:00"}
 
 
 class BuildTests(unittest.TestCase):
     def setUp(self):
-        self.agg = build_adstxt("2026-11", META, LOG, DOMAINS, LINES, INDEX, GROUPS, {"stroeer": "Ströer"}, PSL, None)
+        self.agg = build_adstxt("2026-11", META, LOG, DOMAINS, LINES, IDX, GROUPS, {"stroeer": "Ströer"}, PSL, None)
 
     def test_counts(self):
         self.assertEqual(self.agg["counts"], {"domains": 3, "werbung": 1, "keine_werbung": 1,
@@ -39,7 +41,15 @@ class BuildTests(unittest.TestCase):
         s = {x["d"]: x for x in self.agg["sites"]}
         self.assertEqual(s["zeitung.de"]["v"], ["stroeer", "vermarkt.de", "vertraulich"])
         self.assertEqual(s["zeitung.de"]["mgr"], "stroeer.de")
-        self.assertIn(["pubmatic", "1", "N", "selbst", "DIRECT"], s["zeitung.de"]["rows"])
+        self.assertEqual((s["zeitung.de"]["sh"], s["zeitung.de"]["shw"]), (["stroeer"], "manager"))
+        self.assertEqual((s["leer.de"]["sh"], s["leer.de"]["shw"]), ([], ""))
+        rows = s["zeitung.de"]["rows"]
+        self.assertIn(["pubmatic", "1", "N", "selbst", "DIRECT"], rows)
+        self.assertIn(["openx", "3", "N", "sales_house", "DIRECT"], rows)
+        self.assertIn(["pubmatic", "3", "S", "sales_house", "RESELLER"], rows)
+        self.assertIn(["pubmatic", "2", "N", "intermediaer", "DIRECT"], rows)
+        self.assertIn(["magnite", "5", "", "intermediaer", "DIRECT"], rows)
+        self.assertIn(["openx", "4", "N", "google", "RESELLER"], rows)
         self.assertIn(["index-exchange", "9", "", "unbekannt", "DIRECT"], s["zeitung.de"]["rows"])
         self.assertEqual(s["zu.de"]["rows"], [])
         self.assertEqual(s["zu.de"]["e"], "nicht_abrufbar")
@@ -48,13 +58,16 @@ class BuildTests(unittest.TestCase):
         v = {x["id"]: x for x in self.agg["vermarkter"]}
         self.assertEqual((v["stroeer"]["name"], v["stroeer"]["sites"], v["stroeer"]["top1000"]), ("Ströer", 1, 1))
         self.assertEqual(v["stroeer"]["ssps"], {"openx": 1})
-        self.assertEqual(v["stroeer"]["site_list"], [["zeitung.de", 1000]])
+        self.assertEqual(v["stroeer"]["site_list"], [["zeitung.de", 1000, 1]])
+        self.assertEqual((v["stroeer"]["sh_sites"], v["stroeer"]["int_sites"]), (1, 0))
+        self.assertEqual((v["vermarkt.de"]["sh_sites"], v["vermarkt.de"]["int_sites"]), (0, 1))
+        self.assertEqual(v["vermarkt.de"]["site_list"], [["zeitung.de", 1000, 0]])
 
     def test_markt(self):
         m = self.agg["market"]
         # Je SSP zählt eine Website einmal, beim direktesten Verkaufsweg.
         self.assertEqual(m["10000"]["per_ssp"]["pubmatic"], {"alle": 1, "selbst": 1})
-        self.assertEqual(m["10000"]["per_ssp"]["openx"], {"alle": 1, "vermarkter": 1})
+        self.assertEqual(m["10000"]["per_ssp"]["openx"], {"alle": 1, "sales_house": 1})
         self.assertEqual(m["10000"]["share_ads"], 0.5)  # nicht abrufbare Domains zählen nicht zur Basis
         self.assertEqual(m["1000"]["share_ads"], 1.0)
         self.assertEqual(m["10000"]["median_lines"], 6)
@@ -64,7 +77,7 @@ class BuildTests(unittest.TestCase):
 
 class SplitTests(unittest.TestCase):
     def test_zeilen_auslagern(self):
-        agg = build_adstxt("2026-11", META, LOG, DOMAINS, LINES, INDEX, GROUPS, {}, PSL, None)
+        agg = build_adstxt("2026-11", META, LOG, DOMAINS, LINES, IDX, GROUPS, {}, PSL, None)
         shards = split_rows(agg, ["pubmatic", "magnite", "index-exchange", "openx"])
         self.assertTrue(all("rows" not in s for s in agg["sites"]))
         self.assertEqual(set(shards), {"z"})

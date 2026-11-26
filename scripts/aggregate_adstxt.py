@@ -8,11 +8,12 @@ from collections import Counter, defaultdict
 
 from aggregate import iter_snapshot, previous_month
 from domains import load_psl, registrable_domain
-from vermarkter import CONFIDENTIAL, ROOT, account_index, load_groups, owner_key, sales_path
+from vermarkter import (CONFIDENTIAL, ROOT, account_index, load_groups, manager_keys, owner_key,
+                        pick_sales_house, sales_path)
 
 TIERS = (1000, 5000, 10000)
 # Je SSP zählt eine Website einmal, beim direktesten Verkaufsweg, damit sich die Balken stapeln lassen.
-PATH_ORDER = ["selbst", "vermarkter", "reseller", "google", "unbekannt"]
+PATH_ORDER = ["selbst", "sales_house", "intermediaer", "google", "unbekannt"]
 
 
 def _market(sites):
@@ -41,31 +42,41 @@ def build_adstxt(month, crux_meta, fetch_log, domain_rows, line_rows, index, gro
     sites, vm = [], {}
     for r in domain_rows:
         d, rank = r["domain"], int(r["rank"])
-        rows, owners = [], set()
+        # Erster Durchgang: Rohwege und Kandidaten (Inhaber fremder DIRECT-Konten mit ihren SSPs).
+        raw, cands = [], defaultdict(set)
         for ln in lines_by_site.get(d, []) if r["einstufung"] == "werbung" else []:
             acc = index.get((ln["ssp"], ln["seller_id"]))
             path = sales_path(d, ln["relation"], acc, psl)
-            rows.append([ln["ssp"], ln["seller_id"], acc["name"] if acc else "", path, ln["relation"]])
+            key = owner_key(acc, groups, psl) if path in ("vermarkter", "reseller") else None
+            raw.append((ln, acc, path, key))
             if path == "vermarkter":
-                key = owner_key(acc, groups, psl)
-                owners.add(key)
+                cands[key].add(ln["ssp"])
+        sh, shw = pick_sales_house(cands, manager_keys(r["managerdomain"], groups, psl))
+        # Zweiter Durchgang: Zeilen des Sales House gelten als dessen Weg, alle anderen fremden als Intermediär.
+        rows = []
+        for ln, acc, path, key in raw:
+            final = ("sales_house" if key in sh else "intermediaer") if key is not None else path
+            rows.append([ln["ssp"], ln["seller_id"], acc["name"] if acc else "", final, ln["relation"]])
+            if path == "vermarkter":
                 v = vm.setdefault(key, {"id": key, "domains": set(), "names": Counter(), "sites": {}, "ssps": defaultdict(set)})
                 if acc["domain"]:
                     v["domains"].add(registrable_domain(acc["domain"], psl) or acc["domain"])
                 if acc["name"]:
                     v["names"][acc["name"]] += 1
-                v["sites"][d] = rank
+                v["sites"][d] = (rank, int(key in sh))
                 v["ssps"][ln["ssp"]].add(d)
         sites.append({"d": d, "r": rank, "s": r["status"], "e": r["einstufung"], "n": int(r["lines_total"]),
                       "res": int(r["reseller_lines"]), "own": r["ownerdomain"], "mgr": r["managerdomain"],
-                      "v": sorted(owners), "rows": rows})
+                      "v": sorted(cands), "sh": sorted(sh), "shw": shw, "rows": rows})
     vermarkter = []
     for key, v in vm.items():
         name = names.get(key) or ("Ohne Domain (meist vertraulich)" if key == CONFIDENTIAL else
                                   (v["names"].most_common(1)[0][0] if v["names"] else key))
-        site_list = sorted(([d, r] for d, r in v["sites"].items()), key=lambda x: (x[1], x[0]))
+        site_list = sorted(([d, r, role] for d, (r, role) in v["sites"].items()), key=lambda x: (x[1], x[0]))
+        sh_sites = sum(x[2] for x in site_list)
         vermarkter.append({"id": key, "name": name, "domains": sorted(v["domains"]), "sites": len(site_list),
-                           "top1000": sum(1 for _, r in site_list if r <= 1000),
+                           "sh_sites": sh_sites, "int_sites": len(site_list) - sh_sites,
+                           "top1000": sum(1 for _, r, _ in site_list if r <= 1000),
                            "ssps": {s: len(ds) for s, ds in sorted(v["ssps"].items())}, "site_list": site_list})
     vermarkter.sort(key=lambda x: (x["id"] == CONFIDENTIAL, -x["sites"], x["id"]))
     counts = Counter(s["e"] for s in sites)
