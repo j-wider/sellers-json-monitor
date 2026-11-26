@@ -44,6 +44,36 @@ def owner_key(account, groups, psl):
     return groups.get(d, d)
 
 
+# Ohne MANAGERDOMAIN gilt als Sales House, wer bei mindestens MIN_SSPS SSPs DIRECT-Konten hat
+# und bei mindestens FACTOR-mal so vielen wie der nächste Kandidat. Ein Sales House bringt meist
+# den ganzen Stack mit, ein Intermediär nur ein oder zwei Konten.
+MIN_SSPS = 3
+FACTOR = 2
+
+
+def manager_keys(managerdomain, groups, psl):
+    """MANAGERDOMAIN-Angabe ("a.de|www.b.de") -> Gruppen-IDs wie bei owner_key."""
+    out = set()
+    for m in managerdomain.split("|"):
+        m = m.strip().lower().split(",")[0].strip()
+        if m:
+            d = registrable_domain(m, psl) or m
+            out.add(groups.get(d, d))
+    return out
+
+
+def pick_sales_house(candidates, managers):
+    """Kandidat -> Menge seiner SSPs. Gibt (Sales-House-IDs, "manager" | "ssps" | "") zurück."""
+    cands = {k: v for k, v in candidates.items() if k != CONFIDENTIAL}
+    named = managers & set(cands)
+    if named:
+        return named, "manager"
+    ranked = sorted((len(v) for v in cands.values()), reverse=True)
+    if ranked and ranked[0] >= MIN_SSPS and ranked[0] >= FACTOR * (ranked[1] if len(ranked) > 1 else 0):
+        return {k for k, v in cands.items() if len(v) == ranked[0]}, "ssps"
+    return set(), ""
+
+
 def load_groups(path=None):
     """Gibt (Domain -> Gruppen-ID, Gruppen-ID -> Name) aus config/vermarkter.json zurück."""
     p = Path(path or ROOT / "config" / "vermarkter.json")
