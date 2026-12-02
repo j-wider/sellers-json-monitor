@@ -1,0 +1,62 @@
+[
+  {
+    "ssp": "pubmatic",
+    "url": "https://cdn.pubmatic.com/sellers/data/sellers.json",
+    "fetched_at": "2026-12-02T01:37:41+00:00",
+    "status": 200,
+    "final_url": "https://cdn.pubmatic.com/sellers/data/sellers.json",
+    "bytes": 944369,
+    "sha256": "4d70f820d5050619446a36514489d6ee1288fd506e259c26eaee94c829cca658",
+    "ok": true
+  },
+  {
+    "ssp": "magnite",
+    "url": "https://rubiconproject.com/sellers.json",
+    "fetched_at": "2026-12-02T01:37:41+00:00",
+    "status": 200,
+    "final_url": "https://rubiconproject.com/sellers.json",
+    "bytes": 378372,
+    "sha256": "414bdd21fa6a368c99570f549cdb9bd39d22eb10cccbb228bdb7846bcc578f83",
+    "ok": true
+  },
+  {
+    "ssp": "index-exchange",
+    "url": "https://cdn.indexexchange.com/sellers.json",
+    "fetched_at": "2026-12-02T01:37:41+00:00",
+    "status": 200,
+    "final_url": "https://cdn.indexexchange.com/sellers.json",
+    "bytes": 549037,
+    "sha256": "d5bdfa7c3d8db3af2c86fd2fd20ae2c8dbbad60831aecb1581108e80c04821e3",
+    "ok": true
+  },
+  {
+    "ssp": "openx",
+    "url": "https://openx.com/sellers.json",
+    "fetched_at": "2026-12-02T01:37:41+00:00",
+    "status": 200,
+    "final_url": "https://assets.openx.com/sellers.json",
+    "bytes": 1495697,
+    "sha256": "73c0c8936aeb669ba8e9006224415106775aff8c17f1e8deb1ebb1c6b8597143",
+    "ok": true
+  },
+  {
+    "ssp": "equativ",
+    "url": "https://equativ.com/sellers.json",
+    "fetched_at": "2026-12-02T01:37:42+00:00",
+    "status": 200,
+    "final_url": "https://ced-ns.sascdn.com/iab/sellers.json",
+    "bytes": 455632,
+    "sha256": "33129834b123478a1671f9a624203b9fb0ce797dbc37950175670154240584f8",
+    "ok": true
+  },
+  {
+    "ssp": "microsoft-monetize",
+    "url": "https://appnexus.com/sellers.json",
+    "fetched_at": "2026-12-02T01:37:42+00:00",
+    "status": 200,
+    "final_url": "https://acdn.adnxs.com/sellers/1d/appnexus/sellers.json",
+    "bytes": 178365,
+    "sha256": "80d569833c24a6e09b219e575a2f79298003838e51bcf429baf0c46476ad31d5",
+    "ok": true
+  }
+]
