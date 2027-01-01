@@ -1,0 +1,62 @@
+[
+  {
+    "ssp": "pubmatic",
+    "url": "https://cdn.pubmatic.com/sellers/data/sellers.json",
+    "fetched_at": "2027-01-01T14:42:07+00:00",
+    "status": 200,
+    "final_url": "https://cdn.pubmatic.com/sellers/data/sellers.json",
+    "bytes": 949778,
+    "sha256": "cdbb72ebc4c69c6152de80282a212856b48a1ef880e604614b85e5bb13c0bf1f",
+    "ok": true
+  },
+  {
+    "ssp": "magnite",
+    "url": "https://rubiconproject.com/sellers.json",
+    "fetched_at": "2027-01-01T14:42:07+00:00",
+    "status": 200,
+    "final_url": "https://rubiconproject.com/sellers.json",
+    "bytes": 370184,
+    "sha256": "bcba5e5eefbdf47ecdf6591c28e2ff073a324f37bbeec9c6c03f6b1f82e3ede7",
+    "ok": true
+  },
+  {
+    "ssp": "index-exchange",
+    "url": "https://cdn.indexexchange.com/sellers.json",
+    "fetched_at": "2027-01-01T14:42:07+00:00",
+    "status": 200,
+    "final_url": "https://cdn.indexexchange.com/sellers.json",
+    "bytes": 549409,
+    "sha256": "448aa16b25455dee693db3998e8a04d22c8a3b1b6ba54fdced1c1e0683ea0877",
+    "ok": true
+  },
+  {
+    "ssp": "openx",
+    "url": "https://openx.com/sellers.json",
+    "fetched_at": "2027-01-01T14:42:08+00:00",
+    "status": 200,
+    "final_url": "https://assets.openx.com/sellers.json",
+    "bytes": 1545814,
+    "sha256": "c2b71d8c5899b6406bb61ad1b9bd608a6022020721da06c8063745191ccf8c94",
+    "ok": true
+  },
+  {
+    "ssp": "equativ",
+    "url": "https://equativ.com/sellers.json",
+    "fetched_at": "2027-01-01T14:42:08+00:00",
+    "status": 200,
+    "final_url": "https://ced-ns.sascdn.com/iab/sellers.json",
+    "bytes": 458438,
+    "sha256": "156eb345609a40e3db4684e37596304110802859206dda1f1b19a9a26fcbf964",
+    "ok": true
+  },
+  {
+    "ssp": "microsoft-monetize",
+    "url": "https://appnexus.com/sellers.json",
+    "fetched_at": "2027-01-01T14:42:09+00:00",
+    "status": 200,
+    "final_url": "https://acdn.adnxs.com/sellers/1d/appnexus/sellers.json",
+    "bytes": 167505,
+    "sha256": "f07062e8dead2f85e28ecb36b16d99e390234e76a5d4ec6f2fb0436b6bc3f8f2",
+    "ok": true
+  }
+]
